@@ -1,0 +1,14 @@
+[
+  {
+    "function": "clean_data"
+  },
+  {
+    "function": "fit"
+  },
+  {
+    "function": "load_data"
+  },
+  {
+    "function": "train_model"
+  }
+]

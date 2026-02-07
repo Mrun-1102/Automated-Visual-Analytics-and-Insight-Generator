@@ -1,0 +1,183 @@
+import streamlit as st
+import pandas as pd
+import networkx as nx
+import plotly.graph_objects as go
+from streamlit_echarts import st_echarts
+
+TEXT = "#e5e7eb"
+PRIMARY = "#6366f1"
+
+# =========================================================
+# 📊 ENTITY DISTRIBUTION — APACHE ECHARTS
+# =========================================================
+def render_entity_distribution(entity_counts: dict):
+    st.markdown("### Entity Distribution")
+
+    data = {k: v for k, v in entity_counts.items() if v > 0}
+    if not data:
+        st.info("No entities extracted.")
+        return
+
+    option = {
+        "backgroundColor": "transparent",
+        "tooltip": {"trigger": "axis"},
+        "xAxis": {
+            "type": "category",
+            "data": list(data.keys()),
+            "axisLabel": {"color": TEXT}
+        },
+        "yAxis": {
+            "type": "value",
+            "axisLabel": {"color": TEXT}
+        },
+        "series": [{
+            "data": list(data.values()),
+            "type": "bar",
+            "itemStyle": {
+                "color": PRIMARY,
+                "borderRadius": [8, 8, 0, 0]
+            },
+            "label": {
+                "show": True,
+                "color": TEXT,
+                "position": "top"
+            }
+        }]
+    }
+
+    st_echarts(option, height="380px")
+
+
+# =========================================================
+# 🧠 ENTITY RELATIONSHIP GRAPH
+# =========================================================
+def render_concept_graph(concepts):
+    st.markdown("### Entity Relationship Graph")
+
+    names = []
+    for c in concepts:
+        if isinstance(c, str):
+            names.append(c)
+        elif isinstance(c, dict):
+            names.append(c.get("name", ""))
+
+    names = [n for n in names if n]
+
+    if len(names) < 2:
+        st.info("Not enough entities to build graph.")
+        return
+
+    G = nx.Graph()
+    for n in names:
+        G.add_node(n)
+
+    for i in range(len(names) - 1):
+        G.add_edge(names[i], names[i + 1])
+
+    pos = nx.spring_layout(G, seed=42)
+    fig = go.Figure()
+
+    for e in G.edges():
+        fig.add_trace(go.Scatter(
+            x=[pos[e[0]][0], pos[e[1]][0]],
+            y=[pos[e[0]][1], pos[e[1]][1]],
+            mode="lines",
+            line=dict(color="#94a3b8", width=2),
+            hoverinfo="none"
+        ))
+
+    fig.add_trace(go.Scatter(
+        x=[pos[n][0] for n in G.nodes()],
+        y=[pos[n][1] for n in G.nodes()],
+        mode="markers+text",
+        text=list(G.nodes()),
+        hoverinfo="text",
+        marker=dict(
+            size=44,
+            color=PRIMARY,
+            line=dict(color="#e5e7eb", width=2)
+        ),
+        textfont=dict(color=TEXT),
+        textposition="bottom center"
+    ))
+
+    fig.update_layout(
+        showlegend=False,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=10, r=10, t=10, b=10),
+        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
+        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+# =========================================================
+# 💬 CLAIMS TABLE
+# =========================================================
+def render_claims_table(claims):
+    st.markdown("### Extracted Claims")
+
+    if not claims:
+        st.info("No claims extracted.")
+        return
+
+    df = pd.DataFrame(claims)
+    st.dataframe(df, use_container_width=True)
+
+
+# =========================================================
+# 🎯 SENTIMENT WORDS TABLE
+# =========================================================
+def render_sentiment_words(words):
+    st.markdown("### Top Sentiment Influencing Words")
+
+    if not words:
+        st.info("No sentiment words detected.")
+        return
+
+    df = pd.DataFrame(words)
+    st.dataframe(df, use_container_width=True)
+
+
+# =========================================================
+# ☁️ WORD CLOUD — APACHE ECHARTS
+# =========================================================
+def render_wordcloud_echarts(words):
+    st.markdown("### Word Cloud")
+
+    if not words:
+        st.info("No words available.")
+        return
+
+    data = [{"name": w["word"], "value": abs(w["weight"])} for w in words]
+
+    option = {
+        "backgroundColor": "transparent",
+        "series": [{
+            "type": "wordCloud",
+            "shape": "circle",
+            "width": "100%",
+            "height": "450px",
+            "sizeRange": [22, 80],
+            "rotationRange": [0, 0],
+            "textStyle": {
+                "color": "#ffffff"
+            },
+            "data": data
+        }]
+    }
+
+    st_echarts(option, height="480px")
+
+
+# =========================================================
+# 🚀 MASTER RENDER
+# =========================================================
+def render_all_visualizations(data: dict):
+    render_entity_distribution(data.get("entity_counts", {}))
+    render_concept_graph(data.get("entities", {}).get("concepts", []))
+    render_claims_table(data.get("claims", []))
+    render_sentiment_words(data.get("sentiment", {}).get("sentiment_words", []))
+    render_wordcloud_echarts(data.get("sentiment", {}).get("sentiment_words", []))

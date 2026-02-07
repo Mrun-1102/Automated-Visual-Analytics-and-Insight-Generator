@@ -1,0 +1,104 @@
+import streamlit as st
+from insight_pipeline import get_llm_output
+from visualization_utils import render_all_visualizations
+
+# =========================================================
+# PAGE CONFIG
+# =========================================================
+st.set_page_config(
+    page_title="LLM Insights Dashboard",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
+
+# =========================================================
+# GLOBAL CSS (YOUR ORIGINAL — NOT REMOVED)
+# =========================================================
+st.markdown("""
+<style>
+.stApp {
+    background: radial-gradient(circle at top, #1e293b, #020617 65%);
+}
+.main {
+    max-width:1150px;
+    margin:auto;
+    padding:3rem 2rem;
+}
+.card {
+    background:rgba(30,41,59,0.75);
+    border:1px solid rgba(148,163,184,0.25);
+    border-radius:18px;
+    padding:2rem;
+    margin-bottom:2rem;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# =========================================================
+# SESSION STATE
+# =========================================================
+if "analysis_result" not in st.session_state:
+    st.session_state.analysis_result = None
+
+# =========================================================
+# HEADER
+# =========================================================
+st.markdown('<div class="main">', unsafe_allow_html=True)
+st.markdown('<h1 style="text-align:center;color:#e5e7eb;">LLM Insights Dashboard</h1>', unsafe_allow_html=True)
+st.markdown('<p style="text-align:center;color:#94a3b8;">AI-powered structured text analysis</p>', unsafe_allow_html=True)
+
+# =========================================================
+# INPUT
+# =========================================================
+st.markdown('<div class="card">', unsafe_allow_html=True)
+text = st.text_area("Enter text", height=260)
+st.markdown('</div>', unsafe_allow_html=True)
+
+if st.button("Generate Insights"):
+    if not text.strip():
+        st.warning("Please enter text.")
+        st.stop()
+
+    with st.spinner("Analyzing..."):
+        st.session_state.analysis_result = get_llm_output(text)
+
+    st.success("Analysis completed successfully.")
+
+# =========================================================
+# RESULTS
+# =========================================================
+if st.session_state.analysis_result:
+    data = st.session_state.analysis_result
+    sentiment = data.get("sentiment", {})
+
+    score = float(sentiment.get("sentiment_score", 0.0))
+
+    if score > 0.2:
+        color = "#22c55e"
+    elif score < -0.2:
+        color = "#ef4444"
+    else:
+        color = "#6366f1"
+
+    # ---------------- SUMMARY ----------------
+    st.markdown("## Summary")
+
+    st.markdown(f"""
+    <div class="card" style="border-left:6px solid {color};">
+        <div style="font-size:1.4rem;font-weight:700;color:{color};text-align:center;">
+            {data["summary"]["short_summary"]}
+        </div>
+        <div style="margin-top:1.2rem;color:#e5e7eb;">
+            {data["summary"]["detailed_summary"]}
+        </div>
+        <div style="margin-top:1rem;text-align:center;color:#94a3b8;">
+            Confidence Score: <b>{sentiment.get("sentiment_confidence", 0.0):.2f}</b>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ---------------- VISUALS ----------------
+    st.markdown("## Visual Insights")
+    render_all_visualizations(data)
+
+st.markdown('</div>', unsafe_allow_html=True)

@@ -1,0 +1,38 @@
+[
+  {
+    "function": "log_result",
+    "fan_in": 2
+  },
+  {
+    "function": "load_data",
+    "fan_in": 2
+  },
+  {
+    "function": "load",
+    "fan_in": 1
+  },
+  {
+    "function": "generate",
+    "fan_in": 1
+  },
+  {
+    "function": "count_words",
+    "fan_in": 1
+  },
+  {
+    "function": "analyze",
+    "fan_in": 1
+  },
+  {
+    "function": "train_model",
+    "fan_in": 1
+  },
+  {
+    "function": "read_file",
+    "fan_in": 1
+  },
+  {
+    "function": "clean_data",
+    "fan_in": 1
+  }
+]
